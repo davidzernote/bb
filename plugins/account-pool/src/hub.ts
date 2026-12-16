@@ -1242,14 +1242,19 @@ export class AccountPoolHub {
       .filter(
         ({ quota }) => quota.error === null && !isUsageRestricted(quota, now),
       );
-    // Fable is a plan entitlement: only accounts whose usage report carries a
-    // Fable quota bucket can serve it (a 429 header bucket proves nothing).
-    // Prefer them; if none is known, keep all accounts so routing does not
-    // stop on missing observations.
+    // Fable is a plan entitlement. An OAuth account's usage report lists a
+    // Fable bucket when its plan includes Fable, so an observed OAuth account
+    // without one cannot serve it. Response headers may later rewrite that
+    // bucket, so only its presence counts. API-key accounts have no usage
+    // report and stay eligible. If this leaves no account, keep all of them
+    // so routing does not stop on missing observations.
     const entitled =
       family === "fable"
         ? healthy.filter(
-            ({ quota }) => quota.familyWeekly.fable?.source === "usage",
+            ({ account, quota }) =>
+              account.kind !== "oauth" ||
+              quota.observedAt === null ||
+              quota.familyWeekly.fable !== null,
           )
         : healthy;
     const available = (entitled.length > 0 ? entitled : healthy).filter(

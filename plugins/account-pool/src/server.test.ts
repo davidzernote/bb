@@ -8140,7 +8140,16 @@ describe("sequential pool recovery", () => {
                 : {}),
             });
           attempts.push(key ?? "missing");
-          return Response.json({ ok: true });
+          return Response.json(
+            { ok: true },
+            {
+              headers: {
+                "anthropic-ratelimit-unified-7d_fable-status": "allowed",
+                "anthropic-ratelimit-unified-7d_fable-utilization": "0.01",
+                "anthropic-ratelimit-unified-7d_fable-reset": "4102444800",
+              },
+            },
+          );
         },
       },
     });
@@ -8164,7 +8173,8 @@ describe("sequential pool recovery", () => {
       await response.text();
     };
     await send("claude-fable-5", "fable");
-    expect(attempts).toEqual(["Bearer has-fable"]);
+    await send("claude-fable-5", "fable-after-header-observation");
+    expect(attempts).toEqual(["Bearer has-fable", "Bearer has-fable"]);
   });
 
   it("learns extra usage from headers, preserves it across restart, and stops on an overage rejection", async () => {
